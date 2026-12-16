@@ -1,17 +1,19 @@
 # Network Monitoring Tool
 
-A Python utility for checking host availability, testing TCP ports, measuring connection response time, and reviewing local monitoring history in a browser dashboard.
+A dependency-free Python network monitor for checking host reachability, testing TCP ports, measuring connection latency, recording uptime history, and viewing results in a local browser dashboard.
 
 ## Features
 
 - Check host reachability by attempting HTTPS (port 443), then HTTP (port 80).
-- Check a specific TCP port.
-- Measure successful TCP connection time in milliseconds.
-- Save every check to a local SQLite history database.
+- Check a specific TCP port and measure successful connection time in milliseconds.
+- Run one-off checks or continuous scheduled monitoring at a configurable interval.
+- Stop continuous monitoring safely with Ctrl+C; choose a finite run count or monitor indefinitely.
+- Persist every result in a local SQLite database.
 - Calculate per-target uptime percentages and average successful latency.
-- View overall uptime, target summaries, and the 50 most recent checks in a local web dashboard.
-- Configure connection timeouts and the dashboard host/port.
-- Run automated unit tests using Python's standard library.
+- View overall uptime, target summaries, and recent checks in a browser dashboard.
+- Filter recent dashboard results by target and UP/DOWN status.
+- Configure connection timeout, monitoring interval, history database, and dashboard host/port.
+- Run automated unit tests with Python's standard library and GitHub Actions.
 
 > Host checks use TCP connectivity, not ICMP ping or a full HTTP request. A host may be online while both tested ports are blocked.
 
@@ -22,16 +24,9 @@ A Python utility for checking host availability, testing TCP ports, measuring co
 
 ## Getting started
 
-Clone the repository:
-
 ```bash
 git clone https://github.com/inshalashraf/network-monitoring-tool.git
 cd network-monitoring-tool
-```
-
-Check a host:
-
-```bash
 python -m monitor.cli example.com
 ```
 
@@ -47,7 +42,21 @@ Set a custom timeout and history database:
 python -m monitor.cli example.com --timeout 5 --history data/network_history.db
 ```
 
-Each run records its results in SQLite and prints a per-target historical summary.
+## Continuous monitoring
+
+Run 10 monitoring cycles, five seconds apart:
+
+```bash
+python -m monitor.cli example.com --interval 5 --count 10
+```
+
+Monitor continuously until you press Ctrl+C:
+
+```bash
+python -m monitor.cli example.com --interval 30 --count 0
+```
+
+Each cycle checks the host (and the optional TCP port), prints the result, and appends it to SQLite. The final historical summary includes all recorded checks in the selected database.
 
 ## Local dashboard
 
@@ -63,6 +72,7 @@ Open **http://127.0.0.1:8000** in your browser. The dashboard displays:
 - Overall uptime percentage
 - Per-target uptime, successful check count, and average latency
 - The 50 most recent results, including failures and error messages
+- Filters for an individual target and UP/DOWN status
 
 Use the same database file as the CLI:
 
@@ -70,7 +80,7 @@ Use the same database file as the CLI:
 python -m monitor.dashboard --database network_history.db --port 8000
 ```
 
-The dashboard refreshes every 30 seconds. It reads history only; run the CLI to perform new checks. By default, the server binds to localhost so the dashboard is not exposed to your network.
+The dashboard refreshes every 30 seconds. It reads history only; the CLI performs checks. By default, the server binds to localhost so the dashboard is not exposed to your network.
 
 ## Run tests
 
@@ -84,31 +94,21 @@ python -m unittest discover -s tests -v
 
 ```text
 network-monitoring-tool/
+├── .github/workflows/tests.yml
 ├── monitor/
 │   ├── __init__.py
 │   ├── checks.py
 │   ├── cli.py
 │   ├── dashboard.py
-│   └── history.py
-├── tests/
-│   ├── test_checks.py
-│   ├── test_dashboard.py
-│   └── test_history.py
-└── .github/workflows/tests.yml
+│   ├── history.py
+│   └── scheduler.py
+└── tests/
+    ├── test_checks.py
+    ├── test_dashboard.py
+    ├── test_history.py
+    └── test_scheduler.py
 ```
-
-## Roadmap
-
-- [x] Host and TCP port checks
-- [x] Connection response-time measurement
-- [x] Command-line interface
-- [x] Unit tests for core checks
-- [x] SQLite monitoring history
-- [x] Uptime and latency summaries
-- [x] Local browser dashboard
-- [ ] Continuous scheduled monitoring
-- [ ] Dashboard charts and filtering
 
 ## Scope and safety
 
-Use this tool only to monitor systems and networks you own or are authorised to test. It performs basic availability checks; it is not a vulnerability scanner or a substitute for a production monitoring platform.
+Use this tool only to monitor systems and networks you own or are authorised to test. It performs basic availability checks; it is not a vulnerability scanner or a substitute for a production monitoring platform. Continuous checks should use a sensible interval to avoid generating unnecessary traffic.
