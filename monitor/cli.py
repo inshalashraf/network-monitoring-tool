@@ -33,7 +33,7 @@ def main() -> None:
         parser.error("--port must be between 1 and 65535")
 
     def run_cycle() -> None:
-        print("\\nMonitoring cycle:")
+        print("\nMonitoring cycle:")
         host_result = check_host(args.host, args.timeout)
         print_result(host_result)
         record_result(host_result, args.history)
@@ -46,9 +46,9 @@ def main() -> None:
     try:
         run_schedule(run_cycle, args.interval, args.count)
     except KeyboardInterrupt:
-        print("\\nMonitoring stopped by user.")
+        print("\nMonitoring stopped by user.")
 
-    print("\\nHistorical summary:")
+    print("\nHistorical summary:")
     for item in get_summaries(args.history):
         average = item["average_response_time_ms"]
         latency = f"{average:.2f} ms" if average is not None else "n/a"
